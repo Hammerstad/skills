@@ -23,7 +23,7 @@ Write like an engineer reporting to a colleague who is short on time. These rule
 
 - **Review always runs in a fresh sub-agent.** The reviewer must not see the context in which the code was written. A reviewer that saw the implementation already accepts the reasons given for it. A sub-agent that sees only the PR judges the diff by what it contains. Spawn a new one every round; never continue an earlier reviewer.
 - **Everything else runs in this session.** `answer-review` and `finish-pr` run here, as the author would run them.
-- **The reviewer runs on Opus.** Pass `model: opus` on the reviewer's Agent call. `answer-review` and `finish-pr` run on the session's model, since a skill's `model:` frontmatter is not applied. Sonnet costs less for those steps. If the session is not on Sonnet, say so once in the first status line and continue.
+- **The reviewer runs on Opus.** Pass `model: opus` on the reviewer's Agent call. `answer-review` and `finish-pr` run on the session's model, since a skill's `model:` frontmatter is not applied. Sonnet costs less for those steps. If the session is not on Sonnet, say so once in the first status line and continue. When `work-loop` invoked this skill, skip the notice; `work-loop` already printed it.
 - **One PR at a time, in sequence.** Every merge moves the base branch and `finish-pr` rebases onto it, so working PRs in parallel produces conflicts rather than saving time.
 - **Decide from the PR's labels and threads.** Do not rely on the reviewer's account of what it did. After the reviewer returns and after every `answer-review` run, re-read the PR's labels and threads yourself. `ready-to-merge` is the only thing that lets `finish-pr` run. Never merge because a review "looked clean".
 - **Do not touch code outside the skills.** This session edits, commits, and pushes only inside an `answer-review` or `finish-pr` run.
@@ -91,7 +91,7 @@ Then take the next PR in the list, at the step its label calls for (step 0).
 
 ### 5. Report
 
-When `work-loop` invoked this skill, return the per-PR lines below to it and stop; `work-loop` reports. Otherwise, one terminal summary for the whole run:
+When `work-loop` invoked this skill, return all three items below to it and stop; `work-loop` reports. Otherwise, one terminal summary for the whole run:
 
 - Per PR: number, merge status (merged as `<sha>`, or stuck and why), and how many review rounds it took.
 - Follow-up issues `finish-pr` filed, each with the question it asks the user.
