@@ -66,7 +66,7 @@ For a `needs-grilling` issue, present it in this shape. Each field is one or two
 
 If the code contradicts the issue (the behavior it describes does not exist, or already works), say so here, before grilling something that is not true.
 
-For a `needs-input` issue, check the question before presenting it. The code, a later comment, a merged PR, or a closed blocker may already answer it. Do every part that does not need the user: look up the facts, check the dependencies, narrow the question. If nothing is left to ask, write the answer back (step 4) and say so in one line. Otherwise present it in this shape:
+For a `needs-input` issue, check the question before presenting it. The code, a later comment, a merged PR, or a closed blocker may already answer it. Do every part that does not need the user: look up the facts, check the dependencies, narrow the question. If nothing is left to ask, write the answer back (step 4) and say so in one line. An agent-filed issue (a `finish-pr` follow-up with a `From #<pr>` link, or any issue a skill filed) still goes to the user with the question of whether the work is wanted, since only the user moves it to `ready-for-agent`. Otherwise present it in this shape:
 
 ```
 **#42 — <title>**
