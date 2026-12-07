@@ -76,7 +76,7 @@ For a `needs-input` issue, check the question before presenting it. The code, a 
 **The question:** what is waiting on the user, and why the work cannot go on without it.
 ```
 
-Then ask with the question tool: one card per question, each option with what it costs and what it gets, the recommended option first. Then go to step 4, or to step 3 when the answer opens design questions the issue does not settle.
+Then ask with AskUserQuestion (numbered text if the harness does not have it): one card per question, each option with what it costs and what it gets, the recommended option first. Then go to step 4, or to step 3 when the answer opens design questions the issue does not settle.
 
 ### 3. Grill it
 
