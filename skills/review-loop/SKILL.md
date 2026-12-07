@@ -69,6 +69,7 @@ Re-read the PR yourself: `gh pr view <P> --json labels,reviewDecision,mergeState
 | `ready-to-merge`, no unresolved threads | Step 4 |
 | `ready-to-merge`, only `nit:` threads unresolved | Step 3 once in nit mode, then step 4 without another review |
 | `review-feedback`, or non-nit threads unresolved | Step 3, then back to step 1 |
+| Still `ready-for-review` (the reviewer failed, stalled on a prompt, or did not change the label) | Step 1 once more with a new reviewer; if the label is still unchanged, the PR is stuck |
 
 ### 3. Answer
 
