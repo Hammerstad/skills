@@ -40,12 +40,12 @@ Also fetch the unresolved review threads, with the same GraphQL query the `revie
 
 - If CI is still running, run `gh pr checks <n> --watch` and wait for it.
 - If `gh pr checks` reports no checks at all, the repo has no CI, so nothing has verified the branch since the last push. Check out the PR head in a worktree (as below) and run the repo's build and tests there. A failure is outstanding and stops the merge.
-- If CI is failing, threads are unresolved, or `reviewDecision` is `CHANGES_REQUESTED`, fixing that is not this skill's job. Report what is outstanding and stop. The fix path is `answer-review` and the review loop.
+- If CI is failing, threads are unresolved, or `reviewDecision` is `CHANGES_REQUESTED`, fixing that is not this skill's job. Report what is outstanding and stop. The fix path is `answer-review` and the review loop. When the PR is labeled `ready-to-merge` and every unresolved thread is a `nit:`, the fix path is `answer-review` in nit mode, with no review round after it.
 - If `mergeStateStatus` is `DIRTY` (conflicts), rebase in a worktree, never in the shared checkout: `git worktree add --detach <scratchpad>/pr-<n> origin/<base>`, then `gh pr checkout <n>` inside it and `git rebase origin/<base>`. If the conflicts do not resolve trivially, stop and ask. If they do, `git push --force-with-lease`, remove the worktree, and wait for CI again.
 
 ### 2. Collect follow-ups
 
-Look through the review threads and the PR conversation for anything that was agreed as "later": pushbacks accepted as out of scope, deferred suggestions, `nit:` comments the author skipped with agreement, and TODO or FIXME comments the diff introduces.
+Look through the review threads and the PR conversation for anything that was agreed as "later": pushbacks accepted as out of scope, deferred suggestions, `nit:` comments the author skipped with agreement, and TODO or FIXME comments the diff introduces. Also read every review body for an `Out of scope (follow-up):` list (`gh pr view <n> --json reviews`); each line in it is a candidate.
 
 Sort them before drafting anything. Search the tracker first, because the second case needs the list of open issues:
 

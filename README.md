@@ -27,15 +27,16 @@ the finished epic to `to-issues`. `grill-me` is a quick grill that only the user
 can invoke; `domain-modeling` keeps `CONTEXT.md` and the ADRs up to date during
 grill sessions.
 
-Two skills run the pipeline over the whole backlog instead of one issue at a
+Three skills run the pipeline over many issues or PRs instead of one at a
 time. [grill-issues](skills/grill-issues/SKILL.md) works through every
-`needs-grilling` issue, explaining each one in plain English before grilling
-it into a spec. [work-loop](skills/work-loop/SKILL.md) then works through the
-`ready-for-agent` issues unattended: `implement`, then `review-pr` in a fresh
-sub-agent and `answer-review` in the same session, then `finish-pr`, then
-`triage`, and repeat. Run it in a Sonnet session (`/model sonnet`); the reviewer
-sub-agent runs on Opus. Only the user can invoke `work-loop`, since it runs until the backlog
-is empty.
+`needs-grilling` issue, and every `needs-input` issue waiting on the user,
+explaining each one in plain English before grilling it or asking its question.
+[review-loop](skills/review-loop/SKILL.md) takes open PRs from review to merge:
+`review-pr` in a fresh Opus sub-agent and `answer-review` in the same session,
+round after round, then `finish-pr`. [work-loop](skills/work-loop/SKILL.md)
+works through the `ready-for-agent` issues unattended: `implement`, then
+`review-loop`, then `triage`, and repeat. Both loops cost less in a Sonnet
+session; on another model they say so once and continue.
 
 **These skills are a system.** They reference each other (`finish-pr` reuses
 `review-pr`'s queries, `implement` trusts what the `labels` mean, the focused

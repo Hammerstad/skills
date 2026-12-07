@@ -124,4 +124,4 @@ Assumed: <one line>.                             (omit if none; never an owner d
 Follow-ups in the PR body: #<n> <title>.         (omit if none)
 ```
 
-Do not list the commits or the tasks; the PR shows them. The review loop (`review-pr`, then `answer-review`, then `finish-pr`) takes it from here.
+Do not list the commits or the tasks; the PR shows them. `review-loop` (`review-pr`, then `answer-review`, then `finish-pr`) takes it from here.
