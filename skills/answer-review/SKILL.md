@@ -72,7 +72,7 @@ git push
 
 Then, for each thread, reply with `Fixed in <sha>.` plus one line on what changed if the fix is not self-evident, or with the pushback reasoning. Finally post the single quote-reply comment for any points that were not in inline threads. API calls: `reference/github-api.md`.
 
-In nit mode, resolve each thread after replying (the `resolveReviewThread` mutation in `review-pr`'s `reference/github-api.md`), skip the label change, and stop here: `finish-pr` is up next.
+In nit mode, resolve each thread after replying (the `resolveReviewThread` mutation in `review-pr`'s `reference/github-api.md`) and skip the label change. `finish-pr` is up next.
 
 Otherwise, change the PR's state label as the `labels` skill describes: `gh pr edit <n> --add-label ready-for-review --remove-label review-feedback`. The reviewer is up next. If the repo does not have these labels, still respond in full, skip the label change, and note "workflow labels not set up in this repo (see `setup-repo`)" in the terminal report.
 
