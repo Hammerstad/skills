@@ -41,7 +41,7 @@ Take the PR numbers from the argument (`98`, `#98 #101`, URLs). With no argument
 gh pr list --state open --json number,title,createdAt,labels,isDraft,headRefName,url
 ```
 
-Skip drafts. Sort oldest first by `createdAt`. Print the list (number, title, label, one line each) and start. Each PR starts at the step its label calls for: `ready-for-review` at step 1, `review-feedback` at step 3, `ready-to-merge` at step 2. If the repo has none of the workflow labels, the loop cannot read a verdict: offer `setup-repo` and stop.
+Skip drafts. Sort oldest first by `createdAt`. Print the list (number, title, label, one line each) and start. Each PR starts at the step its label calls for: `ready-for-review` or no state label at step 1, `review-feedback` at step 3, `ready-to-merge` at step 2. If the repo has none of the workflow labels, the loop cannot read a verdict: offer `setup-repo` and stop.
 
 ### 1. Review
 
