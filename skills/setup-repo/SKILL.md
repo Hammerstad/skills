@@ -38,8 +38,8 @@ gh label create ready-for-agent  --force --color 0E8A16 --description "Spec comp
 gh label create blocked          --force --color B60205 --description "Depends on an open issue - see 'Blocked by #N' in body"
 gh label create epic             --force --color 6F42C1 --description "A plan-epic epic - one sub-issue per open decision"
 gh label create ready-for-review --force --color 1D76DB --description "PR: implementation complete, review requested"
-gh label create review-feedback  --force --color 5319E7 --description "PR: review left unresolved findings"
-gh label create ready-to-merge   --force --color 0E8A16 --description "PR: review clean - merge via finish-pr"
+gh label create review-feedback  --force --color 5319E7 --description "PR: review left unresolved findings that are not nits"
+gh label create ready-to-merge   --force --color 0E8A16 --description "PR: review clean or nits only - merge via finish-pr"
 ```
 
 ## 3. Offer branch protection (optional; ask, do not assume)
