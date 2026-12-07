@@ -22,10 +22,12 @@ Write like an engineer reporting to a colleague who is short on time. These rule
 
 - **Every unresolved inline thread gets a response.** Fix or push back. Do not skip a thread. Resolved threads are done; ignore them. Threads where the last reply is already ours are waiting on the reviewer; ignore them too. This makes it safe to run the skill again on the same PR.
 - **Fix by default.** Push back only when the comment is factually wrong, would make the code worse, or is out of scope for this PR (then say so and propose where it belongs). A pushback is one or two sentences of technical reasoning, without apology and without "great point, but".
+- **Fix within the PR's scope.** `review-pr` defines scope: what the issue asks for, plus defects and regressions the diff introduces. When the only fix for a finding is to extend the change to cases the issue does not name, push back as out of scope instead, and leave it for `finish-pr` to file.
 - **Owner decisions go to the user.** The `labels` skill defines them. A finding that asks for a new limit, cap, cleanup, or other policy the issue did not ask for is out of scope: push back, say that the user decides it, and leave it for `finish-pr` to file as a question. A finding about an owner decision the diff already makes without the issue stating it is not fixed by picking a different value. In an interactive session, ask the user. When running unattended, reply that it waits on the user and list it in the report.
-- **Reply, but do not resolve.** The reviewer verifies and resolves threads; that is the `review-pr` skill's job on its next round. Leave every thread open.
+- **Reply, but do not resolve.** The reviewer verifies and resolves threads; that is the `review-pr` skill's job on its next round. Leave every thread open. The exception is nit mode, below.
+- **Nit mode.** When the PR is labeled `ready-to-merge`, the reviewer approved it and every open thread is a `nit:`. No review round follows, so fix or push back on each nit, reply, then resolve the thread yourself. Leave the label at `ready-to-merge`.
 - **One commit per logical fix.** Each fixed thread's reply names the SHA that fixes it ("Fixed in `a1b2c3d`."). Related comments fixed by one change share a commit. Push once at the end, before posting replies, so that every SHA you cite exists on GitHub when the reviewer clicks it.
-- **Review-body and PR-comment findings get one quote-reply comment.** Findings in a review body or in ordinary PR comments have no reply mechanism on GitHub, so respond to them in a single PR comment that quotes each point with `>` followed by its response. Post it only when such points exist. It answers specific points and does not summarize the work.
+- **Review-body and PR-comment findings get one quote-reply comment.** Findings in a review body or in ordinary PR comments have no reply mechanism on GitHub, so respond to them in a single PR comment that quotes each point with `>` followed by its response. Post it only when such points exist. It answers specific points and does not summarize the work. A review body's `Out of scope (follow-up):` list needs no answer; `finish-pr` files it.
 
 ## Workflow
 
@@ -70,7 +72,9 @@ git push
 
 Then, for each thread, reply with `Fixed in <sha>.` plus one line on what changed if the fix is not self-evident, or with the pushback reasoning. Finally post the single quote-reply comment for any points that were not in inline threads. API calls: `reference/github-api.md`.
 
-Change the PR's state label as the `labels` skill describes: `gh pr edit <n> --add-label ready-for-review --remove-label review-feedback`. The reviewer is up next. If the repo does not have these labels, still respond in full, skip the label change, and note "workflow labels not set up in this repo (see `setup-repo`)" in the terminal report.
+In nit mode, resolve each thread after replying (the `resolveReviewThread` mutation in `review-pr`'s `reference/github-api.md`), skip the label change, and stop here: `finish-pr` is up next.
+
+Otherwise, change the PR's state label as the `labels` skill describes: `gh pr edit <n> --add-label ready-for-review --remove-label review-feedback`. The reviewer is up next. If the repo does not have these labels, still respond in full, skip the label change, and note "workflow labels not set up in this repo (see `setup-repo`)" in the terminal report.
 
 Remove the worktree (`git worktree remove <scratchpad>/pr-<n>`). If the run stops early, leave it in place so the next run can resume.
 

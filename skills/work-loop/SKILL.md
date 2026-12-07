@@ -1,13 +1,13 @@
 ---
 name: work-loop
-description: Work through the ready-for-agent backlog end to end - pick the oldest ready issue, implement it, run the review loop with a sub-agent reviewer, merge the PR, triage, and repeat until nothing is ready. Use when the user says "work the backlog", "/work-loop", or asks to keep implementing ready issues until none are left.
+description: Work through the ready-for-agent backlog end to end - pick the oldest ready issue, implement it, take the PR through review-loop to merge, triage, and repeat until nothing is ready. Use when the user says "work the backlog", "/work-loop", or asks to keep implementing ready issues until none are left.
 ---
 
 # Work Loop
 
 Run the whole pipeline, issue after issue, until no `ready-for-agent` issues are left.
 
-This skill does no work of its own. It runs the other skills in order: `implement`, `review-pr`, `answer-review`, `finish-pr`, `triage`. It decides which skill runs next, keeps the reviewer separate from the author, notices when a review is deadlocked, and decides when to stop.
+This skill does no work of its own. It runs the other skills in order: `implement`, `review-loop` (which runs `review-pr`, `answer-review`, and `finish-pr`), `triage`. It decides which skill runs next and when to stop.
 
 ## How to talk to the user
 
@@ -23,11 +23,10 @@ Write like an engineer reporting to a colleague who is short on time. These rule
 
 - **One issue at a time, in sequence.** Never start a second issue while a PR is open. Every merge moves the base branch and `finish-pr` rebases onto it, so running issues in parallel produces conflicts rather than saving time.
 - **Oldest first**, unless the invocation says otherwise (`/work-loop prioritize label:bug`, `newest`, a milestone). Age is measured by `createdAt` rather than by issue number.
-- **Review always runs in a fresh sub-agent.** The reviewer must not see the context in which the code was written. A reviewer that saw the implementation already accepts the reasons given for it. A sub-agent that sees only the PR judges the diff by what it contains.
-- **Everything else runs in this session.** `implement`, `answer-review`, `finish-pr`, and `triage` run here, as the author would run them. A sub-agent starts from nothing and re-reads the PR, the code, and the skill files, so use one only where independence requires it.
-- **The session runs on Sonnet; the reviewer runs on Opus.** A skill's `model:` frontmatter is not applied, whether the skill is typed as a slash command or invoked through the Skill tool, so `implement`, `answer-review`, `finish-pr`, and `triage` run on the session's model. Before step 0, check the model named in your system prompt. If it is not Sonnet, stop and tell the user to run `/model sonnet` and invoke `/work-loop` again. Do not spawn a sub-agent to change the model. Pass `model: opus` on the reviewer's Agent call.
-- **Decide from the PR's labels.** Do not rely on the reviewer's account of what it did. After the reviewer returns and after every `answer-review` run, re-read the PR's labels and threads yourself. `ready-to-merge` is the only thing that lets `finish-pr` run. Never merge because a review "looked clean".
-- **Do not touch code outside the skills.** This session edits, commits, and pushes only inside an `implement` or `answer-review` run. If something needs fixing, the skill that owns it fixes it.
+- **`review-loop` owns the review.** It reviews in a fresh sub-agent on Opus, answers in this session, decides from the PR's labels, and merges through `finish-pr`. Follow its rules for everything between the PR opening and the merge.
+- **Everything except the reviewer runs in this session.** `implement`, `review-loop`, and `triage` run here, as the author would run them. A sub-agent starts from nothing and re-reads the PR, the code, and the skill files, so use one only where independence requires it.
+- **Sonnet is the cheaper session model.** A skill's `model:` frontmatter is not applied, so `implement`, `answer-review`, `finish-pr`, and `triage` run on the session's model. If the session is not on Sonnet, say so once in the line that prints the queue and continue. Do not spawn a sub-agent to change the model.
+- **Do not touch code outside the skills.** This session edits, commits, and pushes only inside an `implement`, `answer-review`, or `finish-pr` run. If something needs fixing, the skill that owns it fixes it.
 - **Only work on issues that are ready.** Do not move `needs-grilling`, `needs-diagnosis`, or `needs-input` issues into the queue, do not implement an issue that does not meet the `ready-for-agent` definition, and do not invent work. An empty queue is a successful finish.
 - **Owner decisions are the user's.** The `labels` skill defines them. No skill in the loop picks a limit, a default, a retention period, or any other owner decision the issue does not state, and no agent-filed issue enters the queue without the user labeling it `ready-for-agent`.
 - **When one issue gets stuck, move on to the next.** If `implement` halts, or CI fails for reasons outside this PR, record it, leave the labels and threads in a state that matches reality, and move to the next issue.
@@ -66,39 +65,11 @@ Invoke the `implement` skill for the issue, in this session. It ends in one of t
 | Halted on a spec gap (`needs-input`, branch pushed, no PR) | Log the skip with the question it posted; back to step 1 |
 | Failed (broken baseline, unresolvable conflict) | Log it; back to step 1 |
 
-### 3. Review loop
+### 3. Review to merge
 
-Alternate a sub-agent reviewer and `answer-review` in this session until the PR is ready to merge. Each round:
+Verify that `implement` removed its worktree rather than assuming it. Then invoke the `review-loop` skill on the PR in this session. It returns the PR merged or stuck, with the number of review rounds and the follow-ups `finish-pr` filed. Log the result. A stuck PR is handled as the rules above describe: move to the next issue.
 
-1. **Review.** Spawn a sub-agent with fresh context, `model: opus`, and tools that can post to GitHub:
-
-   ```
-   Invoke the /hammerstad-skills:review-pr skill on PR #<P> in <repo>.
-   You have no prior context on this PR by design. Review the diff on its own merits.
-   Do not merge, do not implement fixes, do not touch the branch.
-   Report back: the label you left on the PR, the number of findings you posted,
-   and one line per finding.
-   ```
-
-2. Re-read the PR yourself: `gh pr view <P> --json labels,reviewDecision,mergeStateStatus` plus the unresolved-thread query from `review-pr`'s `reference/github-api.md`.
-   - `ready-to-merge` and no unresolved threads: go to step 4.
-   - `review-feedback` or unresolved threads: continue.
-
-3. **Answer.** Invoke `answer-review` on the PR in this session, only after the reviewer has finished, because it commits and pushes and the two must never overlap. Fix or push back on every unresolved thread. Do not merge and do not resolve threads; the reviewer resolves them next round. Log the threads fixed (with SHAs) and the threads pushed back on (with the reason).
-
-4. Re-read the PR again, then back to 1.
-
-The reviewer and `answer-review` each work in their own worktree, so the shared checkout's state does not matter between rounds. Verify that `implement` removed its worktree rather than assuming it.
-
-**There is no round limit.** Keep alternating until the PR reaches `ready-to-merge`. The one exception is a deadlock: a round with no new commits in which `answer-review` pushes back on the same threads with the same reasons as the round before. Then ask the user one question about the disputed points and wait for the answer, even in an unattended run. Apply the answer in the next `answer-review` run and continue the same PR.
-
-An open thread about an owner decision the diff makes is handled the same way, without waiting for a second round: ask the user, wait, and apply the answer.
-
-### 4. Finish
-
-When the PR is `ready-to-merge` with nothing outstanding, invoke `finish-pr` for it in this session: it merges, files follow-ups, and its next-work suggestions feed straight back into this loop. If it stops on something outstanding, that contradicts step 3's re-read. Trust `finish-pr`, log the discrepancy, and treat the PR as stuck as the rules above describe.
-
-### 5. Triage, then loop
+### 4. Triage, then loop
 
 Sweep the tracker with the `triage` skill before the next pick, so that the next iteration chooses from an accurate queue. Triage is interactive by design, so inside the loop split it in two:
 
@@ -107,7 +78,7 @@ Sweep the tracker with the `triage` skill before the next pick, so that the next
 
 Then back to step 0. Rebuild the queue from scratch rather than reusing the old one, since a merge, a triage fix, or a follow-up issue filed by `finish-pr` may have changed it.
 
-### 6. Report
+### 5. Report
 
 An empty queue ends the run. One terminal summary for the whole thing, one line per item:
 
@@ -116,5 +87,5 @@ An empty queue ends the run. One terminal summary for the whole thing, one line 
 - Stuck PRs, each with the reason and the state left on GitHub.
 - Follow-up issues filed during the run, each with the question it asks the user.
 - Owner decisions the user answered during the run.
-- The deferred triage questions from step 5.
+- The deferred triage questions from step 4.
 - What remains open and is not `ready-for-agent`, as the answer to "what is left".
